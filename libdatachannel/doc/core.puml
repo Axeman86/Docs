@@ -1,0 +1,45 @@
+@startuml
+title DataChannel setup flow (libdatachannel)
+
+actor App
+participant "rtc::PeerConnection" as API_PC
+participant "rtc::impl::PeerConnection" as IMPL_PC
+participant "IceTransport" as ICE
+participant "DtlsTransport / DtlsSrtpTransport" as DTLS
+participant "SctpTransport" as SCTP
+participant "rtc::DataChannel\n(rtc::impl::DataChannel)" as DC
+participant "Remote Peer" as REMOTE
+
+App -> API_PC : create(config)
+API_PC -> IMPL_PC : init core objects
+
+App -> API_PC : createDataChannel(label, reliability)
+API_PC -> IMPL_PC : allocate channel stream
+IMPL_PC -> DC : create pending DC
+
+App -> API_PC : setLocalDescription(Offer)
+App -> REMOTE : signaling send Offer/ICE
+REMOTE -> App : signaling Answer/ICE
+App -> API_PC : setRemoteDescription/addRemoteCandidate
+
+IMPL_PC -> ICE : start connectivity checks
+ICE -> ICE : gather + checks
+ICE --> IMPL_PC : connected
+
+IMPL_PC -> DTLS : start handshake
+DTLS --> IMPL_PC : secure transport ready
+
+IMPL_PC -> SCTP : create association
+SCTP --> IMPL_PC : association up
+
+IMPL_PC -> DC : send OPEN
+DC -> REMOTE : OPEN over SCTP
+REMOTE --> DC : ACK
+DC --> App : onOpen callback
+
+App -> DC : send(message)
+DC -> SCTP : send stream data
+SCTP -> REMOTE : data
+REMOTE --> App : onMessage (peer side)
+
+@enduml

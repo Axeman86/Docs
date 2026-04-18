@@ -1,0 +1,113 @@
+@startuml
+title libdatachannel - Repository Architecture (based on current tree)
+
+skinparam componentStyle rectangle
+
+package "Applications" {
+  [examples/*]
+  [test/*]
+}
+
+package "Public API (include/rtc)" {
+  [PeerConnection API]
+  [DataChannel API]
+  [Track API]
+  [WebSocket API]
+  [WebSocketServer API]
+  [Media/RTP/RTCP API]
+  [C API rtc.h]
+}
+
+package "Facade Layer (src/*.cpp)" {
+  [peerconnection.cpp]
+  [datachannel.cpp]
+  [track.cpp]
+  [websocket.cpp]
+  [websocketserver.cpp]
+  [capi.cpp]
+  [rtp/rtcp/media handlers]
+}
+
+package "Core Impl (src/impl)" {
+  [impl::PeerConnection]
+  [impl::Channel]
+  [impl::DataChannel]
+  [impl::Track]
+  [impl::Processor/ThreadPool/PollService]
+  [impl::Init/Utils/Certificate]
+}
+
+package "Transport Stack (src/impl)" {
+  [Transport Base]
+  [IceTransport]
+  [DtlsTransport]
+  [DtlsSrtpTransport]
+  [SctpTransport]
+  [Tcp/Tls/Ws/HttpProxy Transport]
+}
+
+package "Media Pipeline" {
+  [MediaHandler chain]
+  [RtpPacketizer/Depacketizer]
+  [H264/H265/VP8/AV1 Packetizer]
+  [RtcpNackResponder]
+  [RtcpReceivingSession]
+  [RtcpSrReporter]
+  [PliHandler/RembHandler/PacingHandler]
+}
+
+package "3rd-party deps" {
+  [libjuice]
+  [usrsctp]
+  [libsrtp]
+  [plog]
+  [json]
+  [TLS backend\n(OpenSSL/MbedTLS/GnuTLS)]
+}
+
+[examples/*] --> [PeerConnection API]
+[examples/*] --> [DataChannel API]
+[examples/*] --> [Track API]
+[test/*] --> [C API rtc.h]
+[test/*] --> [PeerConnection API]
+
+[PeerConnection API] --> [peerconnection.cpp]
+[DataChannel API] --> [datachannel.cpp]
+[Track API] --> [track.cpp]
+[WebSocket API] --> [websocket.cpp]
+[WebSocketServer API] --> [websocketserver.cpp]
+[C API rtc.h] --> [capi.cpp]
+
+[peerconnection.cpp] --> [impl::PeerConnection]
+[datachannel.cpp] --> [impl::DataChannel]
+[track.cpp] --> [impl::Track]
+[websocket.cpp] --> [impl::Channel]
+[websocketserver.cpp] --> [impl::Init/Utils/Certificate]
+[capi.cpp] --> [impl::PeerConnection]
+
+[impl::PeerConnection] --> [Transport Base]
+[impl::PeerConnection] --> [MediaHandler chain]
+[impl::PeerConnection] --> [impl::Processor/ThreadPool/PollService]
+[impl::DataChannel] --> [SctpTransport]
+[impl::Track] --> [DtlsSrtpTransport]
+
+[Transport Base] --> [IceTransport]
+[Transport Base] --> [DtlsTransport]
+[DtlsTransport] --> [DtlsSrtpTransport]
+[Transport Base] --> [Tcp/Tls/Ws/HttpProxy Transport]
+
+[IceTransport] --> [libjuice]
+[SctpTransport] --> [usrsctp]
+[DtlsSrtpTransport] --> [libsrtp]
+[impl::Init/Utils/Certificate] --> [TLS backend\n(OpenSSL/MbedTLS/GnuTLS)]
+[impl::Init/Utils/Certificate] --> [plog]
+[impl::PeerConnection] --> [json]
+
+[MediaHandler chain] --> [RtpPacketizer/Depacketizer]
+[RtpPacketizer/Depacketizer] --> [H264/H265/VP8/AV1 Packetizer]
+[MediaHandler chain] --> [RtcpNackResponder]
+[MediaHandler chain] --> [RtcpReceivingSession]
+[MediaHandler chain] --> [RtcpSrReporter]
+[MediaHandler chain] --> [PliHandler/RembHandler/PacingHandler]
+
+@enduml
