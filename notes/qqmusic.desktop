@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=qqmusic
+Exec=/opt/qqmusic/qqmusic --disable-gpu-sandbox %U
+Terminal=false
+Type=Application
+Icon=qqmusic
+StartupWMClass=qqmusic
+Comment=Tencent QQMusic
+Categories=AudioVideo;
+X-Desktop-File-Install-Version=0.28
